@@ -1,3 +1,39 @@
+/* ---- Design preview: ?preview=anton | boxed | anton,boxed | off (remembered for the tab) ---- */
+(() => {
+  const PREVIEW_KEY = "grip-design-preview";
+  const allowed = ["anton", "boxed"];
+  const param = new URLSearchParams(window.location.search).get("preview");
+  if (param !== null) {
+    const picked = param.split(",").map((s) => s.trim().toLowerCase()).filter((s) => allowed.includes(s));
+    if (picked.length) sessionStorage.setItem(PREVIEW_KEY, picked.join(","));
+    else sessionStorage.removeItem(PREVIEW_KEY);
+  }
+  const active = (sessionStorage.getItem(PREVIEW_KEY) || "").split(",").filter(Boolean);
+  active.forEach((name) => document.documentElement.classList.add(`preview-${name}`));
+  if (active.includes("anton") && !document.getElementById("preview-anton-font")) {
+    const link = document.createElement("link");
+    link.id = "preview-anton-font";
+    link.rel = "stylesheet";
+    link.href = "https://fonts.googleapis.com/css2?family=Anton&display=swap";
+    document.head.appendChild(link);
+  }
+  if (active.includes("boxed")) {
+    const BOX_ALPHA = 0.7;
+    const fadeBoxes = () => {
+      document
+        .querySelectorAll("main > section, main.section")
+        .forEach((box) => {
+          box.style.backgroundColor = "";
+          const rgb = getComputedStyle(box).backgroundColor.match(/[\d.]+/g);
+          if (!rgb || (rgb.length > 3 && Number(rgb[3]) === 0)) return;
+          box.style.backgroundColor = `rgba(${rgb[0]}, ${rgb[1]}, ${rgb[2]}, ${BOX_ALPHA})`;
+        });
+    };
+    if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", fadeBoxes);
+    else fadeBoxes();
+  }
+})();
+
 const revealFadeIns = () => {
   document.querySelectorAll(".fade-in:not(.visible)").forEach((el) => {
     const rect = el.getBoundingClientRect();
