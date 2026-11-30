@@ -5368,32 +5368,33 @@ body.no-announcement .header {
 
 
 /* =========================
-   DESIGN PREVIEWS (opt-in via ?preview=anton / ?preview=boxed — see js/main.js)
+   ANTON TITLES + BOXED LAYOUT
 ========================= */
 
 /* Anton on each section's main title only (card titles, buttons, nav and labels stay Bebas Neue) */
-html.preview-anton .section-title,
-html.preview-anton .hp-hero-title,
-html.preview-anton .session-page-title,
-html.preview-anton .find-us-title,
-html.preview-anton .intro-offers-split-heading,
-html.preview-anton .about-heading,
-html.preview-anton h1 {
+.section-title,
+.hp-hero-title,
+.session-page-title,
+.find-us-title,
+.intro-offers-split-heading,
+.about-heading,
+h1,
+.legal-page h1 {
   font-family: "Anton", var(--font-title);
   font-weight: 400;
   letter-spacing: 0.015em;
 }
 
 /* Boxed page over a fixed full-screen photo */
-html.preview-boxed {
+html {
   background: #1f1b1a;
 }
 
-html.preview-boxed body {
+body {
   background: transparent;
 }
 
-html.preview-boxed body::before {
+body::before {
   content: "";
   position: fixed;
   inset: 0;
@@ -5403,40 +5404,48 @@ html.preview-boxed body::before {
     url("../images/bg-grip-desk.jpg?v=pdf") center / cover no-repeat;
 }
 
-html.preview-boxed main {
+main {
   padding-block: 1.5rem;
 }
 
-html.preview-boxed main > section,
-html.preview-boxed main.section,
-html.preview-boxed .site-footer,
-html.preview-boxed footer.footer {
+main > section,
+main.section,
+main.legal-page,
+.site-footer,
+footer.footer {
   width: min(1200px, calc(100% - 3rem));
   margin-inline: auto;
   box-sizing: border-box;
   box-shadow: 0 10px 40px rgba(0, 0, 0, 0.35);
 }
 
-html.preview-boxed main > section,
-html.preview-boxed main.section {
+main.legal-page {
+  background: var(--soft-white);
+  margin-block: 1.5rem;
+}
+
+main > section,
+main.section,
+main.legal-page {
   -webkit-backdrop-filter: blur(2px);
   backdrop-filter: blur(2px);
 }
 
-html.preview-boxed .site-footer,
-html.preview-boxed footer.footer {
+.site-footer,
+footer.footer {
   margin-bottom: 1.5rem;
 }
 
 @media (max-width: 768px) {
-  html.preview-boxed main > section,
-  html.preview-boxed main.section,
-  html.preview-boxed .site-footer,
-  html.preview-boxed footer.footer {
+  main > section,
+  main.section,
+  main.legal-page,
+  .site-footer,
+  footer.footer {
     width: calc(100% - 1.25rem);
   }
 
-  html.preview-boxed main {
+  main {
     padding-block: 0.75rem;
   }
 }
