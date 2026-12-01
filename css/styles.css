@@ -5385,6 +5385,71 @@ h1,
   letter-spacing: 0.015em;
 }
 
+.nav a,
+.nav-link,
+.nav .nav-dropdown-toggle {
+  font-family: "Anton", var(--font-title);
+  font-weight: 400;
+  letter-spacing: 0.05em;
+}
+
+/* Dark section variant to break up the light homepage run */
+.section-dark {
+  background: var(--brown);
+  color: var(--soft-white);
+}
+
+.section-dark .section-title,
+.section-dark .sessions-header .section-title,
+.section-dark .pod-pricing,
+.section-dark .pod-steps strong {
+  color: var(--soft-white);
+}
+
+.section-dark .sessions-lead,
+.section-dark .pod-copy > p,
+.section-dark .pod-steps li {
+  color: rgba(255, 254, 252, 0.82);
+}
+
+.section-dark .first-step,
+.section-dark .move-card {
+  color: var(--text);
+}
+
+.section-dark .sessions-divider {
+  background: rgba(255, 254, 252, 0.3);
+}
+
+.section-dark .pod-steps li {
+  border-bottom-color: rgba(255, 254, 252, 0.2);
+}
+
+.section-dark .hp-cta-row .btn-ghost {
+  color: var(--soft-white);
+  border-color: rgba(255, 254, 252, 0.6);
+}
+
+.section-dark .hp-cta-row .btn-ghost:hover {
+  background: var(--soft-white);
+  border-color: var(--soft-white);
+  color: var(--brown);
+}
+
+.section-dark .hp-cta-row .btn-filled,
+.section-dark .pod-copy .btn-filled {
+  background: var(--soft-white);
+  border-color: var(--soft-white);
+  color: var(--brown);
+}
+
+.section-dark .hp-cta-row .btn-filled:hover,
+.section-dark .pod-copy .btn-filled:hover {
+  background: var(--sand);
+  border-color: var(--sand);
+  color: var(--brown);
+}
+
 /* Boxed page over a fixed full-screen photo */
 html {
   background: #1f1b1a;
@@ -5397,11 +5462,16 @@ body {
 body::before {
   content: "";
   position: fixed;
-  inset: 0;
+  inset: calc(var(--header-height) + var(--announcement-height)) 0 0;
   z-index: -1;
   background:
     linear-gradient(rgba(27, 24, 23, 0.67), rgba(27, 24, 23, 0.67)),
-    url("../images/bg-grip-desk.jpg?v=pdf") center / cover no-repeat;
+    url("../images/bg-grip-desk.jpg?v=pdf") center top / cover no-repeat;
+  transition: top 0.28s ease;
+}
+
+body.no-announcement::before {
+  top: var(--header-height);
 }
 
 main {
@@ -5447,5 +5517,9 @@ footer.footer {
 
   main {
     padding-block: 0.75rem;
+  }
+
+  body::before {
+    background-position: 60% top;
   }
 }

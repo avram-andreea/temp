@@ -1,18 +1,41 @@
 /* ---- Boxed layout: let the fixed background photo show through each section's own colour ---- */
 (() => {
-  const BOX_ALPHA = 0.7;
-  const fadeBoxes = () => {
-    document
-      .querySelectorAll("main > section, main.section, main.legal-page")
-      .forEach((box) => {
-        box.style.backgroundColor = "";
-        const rgb = getComputedStyle(box).backgroundColor.match(/[\d.]+/g);
-        if (!rgb || (rgb.length > 3 && Number(rgb[3]) === 0)) return;
-        box.style.backgroundColor = `rgba(${rgb[0]}, ${rgb[1]}, ${rgb[2]}, ${BOX_ALPHA})`;
-      });
+  const BOX_ALPHA = 0.55;
+  const INNER_ALPHA = 0.82;
+  const BOX_SELECTOR = "main > section, main.section, main.legal-page";
+  /* Controls and third-party widgets keep their own (hover) backgrounds */
+  const SKIP_SELECTOR =
+    "a, button, input, select, textarea, label, [role='switch'], [role='tab'], [class*='momence'], [id*='momence']";
+
+  const opaqueRgb = (el) => {
+    const rgb = getComputedStyle(el).backgroundColor.match(/[\d.]+/g);
+    if (!rgb || (rgb.length > 3 && Number(rgb[3]) < 1)) return null;
+    return rgb;
   };
+
+  const fadeBoxes = () => {
+    document.querySelectorAll(BOX_SELECTOR).forEach((box) => {
+      if (!box.dataset.boxFaded) {
+        const rgb = opaqueRgb(box);
+        if (rgb) box.style.backgroundColor = `rgba(${rgb[0]}, ${rgb[1]}, ${rgb[2]}, ${BOX_ALPHA})`;
+        box.dataset.boxFaded = "1";
+      }
+      box.querySelectorAll("*:not([data-box-faded])").forEach((el) => {
+        if (el.closest(SKIP_SELECTOR)) return;
+        const rect = el.getBoundingClientRect();
+        if (rect.width < 100 || rect.height < 40) return;
+        const rgb = opaqueRgb(el);
+        if (!rgb) return;
+        el.style.backgroundColor = `rgba(${rgb[0]}, ${rgb[1]}, ${rgb[2]}, ${INNER_ALPHA})`;
+        el.dataset.boxFaded = "1";
+      });
+    });
+  };
+
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", fadeBoxes);
   else fadeBoxes();
+  window.addEventListener("load", fadeBoxes);
+  document.addEventListener("click", () => setTimeout(fadeBoxes, 60));
 })();
 
 const revealFadeIns = () => {
