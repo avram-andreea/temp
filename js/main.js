@@ -2,10 +2,9 @@
 (() => {
   const BOX_ALPHA = 0.55;
   const INNER_ALPHA = 0.82;
-  const BOX_SELECTOR = "main > section, main.section, main.legal-page";
-  /* Controls and third-party widgets keep their own (hover) backgrounds */
-  const SKIP_SELECTOR =
-    "a, button, input, select, textarea, label, [role='switch'], [role='tab'], [class*='momence'], [id*='momence']";
+  const BOX_SELECTOR = "main > section, main.section:not(.booking-page), main.legal-page";
+  /* Controls keep their own (hover) backgrounds */
+  const SKIP_SELECTOR = "a, button, input, select, textarea, label, [role='switch'], [role='tab'], [role='button']";
 
   const opaqueRgb = (el) => {
     const rgb = getComputedStyle(el).backgroundColor.match(/[\d.]+/g);
@@ -20,22 +19,58 @@
         if (rgb) box.style.backgroundColor = `rgba(${rgb[0]}, ${rgb[1]}, ${rgb[2]}, ${BOX_ALPHA})`;
         box.dataset.boxFaded = "1";
       }
-      box.querySelectorAll("*:not([data-box-faded])").forEach((el) => {
+      box.querySelectorAll("*:not([data-box-faded='0'])").forEach((el) => {
         if (el.closest(SKIP_SELECTOR)) return;
         const rect = el.getBoundingClientRect();
         if (rect.width < 100 || rect.height < 40) return;
         const rgb = opaqueRgb(el);
-        if (!rgb) return;
-        el.style.backgroundColor = `rgba(${rgb[0]}, ${rgb[1]}, ${rgb[2]}, ${INNER_ALPHA})`;
+        if (!rgb) {
+          /* Momence injects its styles after its markup, so keep re-checking inside its widgets */
+          if (!el.dataset.boxFaded && !el.closest("[id^='momence-plugin']")) el.dataset.boxFaded = "0";
+          return;
+        }
+        const key = rgb.slice(0, 3).join(",");
+        /* A near-same-colour panel nested in an already faded one would stack back up to near-solid */
+        const fadedParent = el.parentElement && el.parentElement.closest("[data-box-rgb]");
+        const sameAsParent =
+          fadedParent &&
+          box.contains(fadedParent) &&
+          fadedParent.dataset.boxRgb.split(",").every((v, i) => Math.abs(v - rgb[i]) <= 12);
+        el.style.setProperty(
+          "background-color",
+          sameAsParent ? "transparent" : `rgba(${key}, ${INNER_ALPHA})`,
+          "important"
+        );
+        if (!sameAsParent) el.dataset.boxRgb = key;
         el.dataset.boxFaded = "1";
       });
     });
   };
 
-  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", fadeBoxes);
-  else fadeBoxes();
-  window.addEventListener("load", fadeBoxes);
-  document.addEventListener("click", () => setTimeout(fadeBoxes, 60));
+  /* Momence schedule and reviews render after load, so fade them as they appear */
+  let fadeTimer;
+  const queueFade = (delay = 150) => {
+    clearTimeout(fadeTimer);
+    fadeTimer = setTimeout(fadeBoxes, delay);
+  };
+
+  const start = () => {
+    fadeBoxes();
+    const main = document.querySelector("main");
+    if (main) {
+      new MutationObserver(() => queueFade()).observe(main, {
+        childList: true,
+        subtree: true,
+        attributes: true,
+        attributeFilter: ["style"],
+      });
+    }
+  };
+
+  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", start);
+  else start();
+  window.addEventListener("load", () => queueFade(0));
+  document.addEventListener("click", () => queueFade(60));
 })();
 
 const revealFadeIns = () => {

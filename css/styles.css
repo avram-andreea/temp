@@ -2626,6 +2626,17 @@ img { max-width: 100%; display: block; }
   -webkit-overflow-scrolling: touch;
 }
 
+#momence-plugin-host-schedule .momence-event_type_select-button,
+#momence-plugin-host-schedule .momence-day_selection {
+  background: transparent !important;
+}
+
+#momence-plugin-host-schedule .momence-host_schedule-session_list-item {
+  border-color: rgba(71, 65, 63, 0.4) !important;
+  border-top-width: 1.5px !important;
+  border-bottom-width: 1.5px !important;
+}
+
 @media (max-width: 768px) {
   #momence-plugin-host-schedule,
   #momence-plugin-host-schedule .momence-host-schedule-layout {
@@ -5450,6 +5461,12 @@ h1,
   color: var(--brown);
 }
 
+.popup-modal {
+  background: rgba(71, 65, 63, 0.82);
+  -webkit-backdrop-filter: blur(6px);
+  backdrop-filter: blur(6px);
+}
+
 /* Boxed page over a fixed full-screen photo */
 html {
   background: #1f1b1a;
@@ -5495,7 +5512,7 @@ main.legal-page {
 }
 
 main > section,
-main.section,
+main.section:not(.booking-page),
 main.legal-page {
   -webkit-backdrop-filter: blur(2px);
   backdrop-filter: blur(2px);
