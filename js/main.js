@@ -1094,7 +1094,10 @@ document.addEventListener("DOMContentLoaded", () => {
       token: "Q0X61NPm8n",
       ...Object.fromEntries(new FormData(popupForm)),
     };
-    if (!values.phoneNumber) delete values.phoneNumber;
+    /* Momence only accepts international numbers, so turn UK local "07…" into "+447…" */
+    const phone = (values.phoneNumber || "").replace(/[\s()-]/g, "");
+    if (!phone) delete values.phoneNumber;
+    else values.phoneNumber = phone.startsWith("0") && !phone.startsWith("00") ? `+44${phone.slice(1)}` : phone;
 
     const showError = (message) => {
       popupError.textContent = message;
@@ -1121,7 +1124,14 @@ document.addEventListener("DOMContentLoaded", () => {
       );
       if (!response.ok) {
         const result = await response.json().catch(() => ({}));
-        throw new Error(result.error || "Something went wrong. Please try again.");
+        const fieldErrors = result.error && typeof result.error === "object" ? result.error : {};
+        const messages = [];
+        if (fieldErrors.email && values.email) messages.push("Please check your email address.");
+        if (fieldErrors.phoneNumber) messages.push("Please check your phone number, including the country code (e.g. +44 7911 123456).");
+        if (!messages.length) {
+          messages.push(typeof result.error === "string" ? result.error : result.message || "Something went wrong. Please try again.");
+        }
+        throw new Error(messages.join(" "));
       }
       popupForm.hidden = true;
       popupSuccess.hidden = false;
