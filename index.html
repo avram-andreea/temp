@@ -737,11 +737,11 @@
       <div class="popup-form-grid">
         <div class="field">
           <label for="popupFirst">First name</label>
-          <input type="text" id="popupFirst" name="first_name" required autocomplete="given-name">
+          <input type="text" id="popupFirst" name="firstName" required autocomplete="given-name">
         </div>
         <div class="field">
           <label for="popupLast">Last name</label>
-          <input type="text" id="popupLast" name="last_name" required autocomplete="family-name">
+          <input type="text" id="popupLast" name="lastName" required autocomplete="family-name">
         </div>
         <div class="field">
           <label for="popupEmail">Email</label>
@@ -749,18 +749,23 @@
         </div>
         <div class="field">
           <label for="popupPhone">Phone number</label>
-          <input type="tel" id="popupPhone" name="phone" autocomplete="tel">
+          <input type="tel" id="popupPhone" name="phoneNumber" autocomplete="tel">
         </div>
       </div>
       <label class="popup-consent">
-        <input type="checkbox" id="popupConsent" name="consent" required>
+        <input type="checkbox" id="popupConsent" required>
         <span>I agree to receive updates from grip. and understand I can unsubscribe at any time.</span>
       </label>
       <button type="submit" class="popup-submit">
         <i class="fa-regular fa-bell" aria-hidden="true"></i>
         Get Email Alerts
       </button>
+      <p class="popup-error" id="popupError" role="alert" hidden></p>
     </form>
+    <div class="popup-success" id="popupSuccess" role="status" hidden>
+      <p class="popup-success-title">You're in.</p>
+      <p>Thank you, your details have been received.</p>
+    </div>
   </div>
 </div>
 

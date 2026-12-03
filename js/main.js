@@ -1027,7 +1027,6 @@ document.addEventListener("DOMContentLoaded", () => {
   /* ---- Newsletter popup (first visit per day / each new visit) ---- */
   const popup = document.getElementById("newsletterPopup");
   const popupClose = document.getElementById("popupClose");
-  const popupForm = document.getElementById("popupForm");
   const POPUP_SESSION_KEY = "grip-newsletter-seen";
   const POPUP_DAY_KEY = "grip-newsletter-last-seen";
 
@@ -1081,10 +1080,57 @@ document.addEventListener("DOMContentLoaded", () => {
     if (e.target === popup) closePopup();
   });
 
-  popupForm?.addEventListener("submit", (e) => {
+  /* ---- Newsletter popup submission -> Momence customer leads ---- */
+  const popupForm = document.getElementById("popupForm");
+  const popupError = document.getElementById("popupError");
+  const popupSuccess = document.getElementById("popupSuccess");
+
+  popupForm?.addEventListener("submit", async (e) => {
     e.preventDefault();
-    /* Replace with your Momence / CRM API when ready */
-    closePopup();
+    e.stopPropagation();
+
+    const values = {
+      sourceId: 223158,
+      token: "Q0X61NPm8n",
+      ...Object.fromEntries(new FormData(popupForm)),
+    };
+    if (!values.phoneNumber) delete values.phoneNumber;
+
+    const showError = (message) => {
+      popupError.textContent = message;
+      popupError.hidden = false;
+    };
+    popupError.hidden = true;
+
+    if (!values.email && !values.phoneNumber) {
+      showError("Please fill in either your email or phone number.");
+      return;
+    }
+
+    const submitBtn = popupForm.querySelector("button[type='submit']");
+    submitBtn.disabled = true;
+
+    try {
+      const response = await fetch(
+        "https://api.momence.com/integrations/customer-leads/259434/collect",
+        {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(values),
+        }
+      );
+      if (!response.ok) {
+        const result = await response.json().catch(() => ({}));
+        throw new Error(result.error || "Something went wrong. Please try again.");
+      }
+      popupForm.hidden = true;
+      popupSuccess.hidden = false;
+      setTimeout(closePopup, 2500);
+    } catch (err) {
+      showError(err.message || "Something went wrong. Please try again.");
+    } finally {
+      submitBtn.disabled = false;
+    }
   });
 
   const alertsForm = document.getElementById("crm-email-widget");
