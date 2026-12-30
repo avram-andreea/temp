@@ -747,21 +747,13 @@ document.addEventListener("DOMContentLoaded", () => {
         return;
       }
       if (key === "megaformer") {
-        if (activeScheduleFilter === "pod" || activeScheduleFilter === "today" || activeScheduleFilter === "tomorrow") {
-          remountScheduleUpcoming();
-          whenMomenceReady(() => clickMomenceControl("MEGAFORMER"));
-          return;
-        }
-        ensureClassSchedule(() => clickMomenceControl("MEGAFORMER"));
+        remountScheduleUpcoming();
+        whenMomenceReady(() => selectExclusiveMomenceTag(["Megaformer", "MEGAFORMER"]));
         return;
       }
       if (key === "studio") {
-        if (activeScheduleFilter === "pod" || activeScheduleFilter === "today" || activeScheduleFilter === "tomorrow") {
-          remountScheduleUpcoming();
-          whenMomenceReady(() => clickMomenceControl("STUDIO"));
-          return;
-        }
-        ensureClassSchedule(() => clickMomenceControl("STUDIO"));
+        remountScheduleUpcoming();
+        whenMomenceReady(() => selectExclusiveMomenceTag(["Studio", "STUDIO"]));
       }
     };
 
@@ -870,13 +862,120 @@ document.addEventListener("DOMContentLoaded", () => {
   }
 
   /* ---- Momence schedule: hide tag chips we don't offer as filters ---- */
-  const HIDDEN_SCHEDULE_TAGS = ["stretch"];
+  const HIDDEN_SCHEDULE_TAGS = ["stretch", "gifted"];
+  const SESSION_FILTER_ORDER = ["Studio", "Megaformer", "Reformat", "Yoga", "Hiit", "Core & Carbs", "Pod"];
+  const DESKTOP_SCHEDULE_MQ = window.matchMedia("(min-width: 769px)");
+
+  const normTag = (value) => value.replace(/\s+/g, " ").trim().toUpperCase();
+
+  const findMomenceTagsButton = () => {
+    const rowBtn = document.querySelector(".momence-host_dashboard-tags_row .momence-select-button");
+    if (rowBtn) return rowBtn;
+    return [...document.querySelectorAll("#momence-plugin-host-schedule button, #schedulePreview button")]
+      .find((el) => /^tags\b/i.test(el.textContent.trim()));
+  };
+
+  const optionIsSelected = (el) =>
+    el.getAttribute("aria-selected") === "true" ||
+    (el.getAttribute("data-headlessui-state") || "").split(/\s+/).includes("selected");
+
+  const selectedMomenceTags = (tagsBtn) => {
+    const fromOptions = [...document.querySelectorAll("[role='option']")]
+      .filter(optionIsSelected)
+      .map((el) => normTag(el.textContent))
+      .filter(Boolean);
+    if (fromOptions.length) return fromOptions;
+    if (!tagsBtn) return [];
+    const current = normTag(tagsBtn.textContent);
+    if (!current || current === "TAGS" || current === "SESSIONS") return [];
+    return current.replace(/^(TAGS|SESSIONS):\s*/, "").split(",").map(normTag).filter(Boolean);
+  };
+
+  const renameTagsControl = () => {
+    document.querySelectorAll(".momence-select-button").forEach((btn) => {
+      const label = btn.querySelector("span") || btn;
+      const text = label.textContent;
+      if (/^\s*tags\b/i.test(text)) label.textContent = text.replace(/tags/i, "Sessions");
+    });
+    document.querySelectorAll(".momence-select [role='listbox']").forEach((list) => {
+      const name = list.getAttribute("aria-labelledby");
+      if (name) {
+        const owner = document.getElementById(name);
+        if (owner && /^\s*tags\b/i.test(owner.textContent)) {
+          list.setAttribute("aria-label", owner.textContent.replace(/tags/i, "Sessions"));
+        }
+      }
+    });
+  };
+
   const hideScheduleTagChips = () => {
-    document.querySelectorAll(".momence-host_dashboard-tags_row [role='switch']").forEach((chip) => {
+    document.querySelectorAll(".momence-host_dashboard-tags_row [role='switch'], [role='option']").forEach((chip) => {
       if (HIDDEN_SCHEDULE_TAGS.includes(chip.textContent.trim().toLowerCase())) {
         chip.style.setProperty("display", "none", "important");
       }
     });
+  };
+
+  /* Momence Sessions/Tags is multi-select, so each filter replaces the current tag. */
+  const selectExclusiveMomenceTag = (labels, attempts = 24) => {
+    const needles = labels.map(normTag);
+    const chip = [...document.querySelectorAll("[role='switch']")]
+      .find((el) => needles.includes(normTag(el.textContent)));
+    if (chip) {
+      if (chip.getAttribute("aria-checked") !== "true") chip.click();
+      return true;
+    }
+
+    const tagsBtn = findMomenceTagsButton();
+    if (!tagsBtn) {
+      if (attempts <= 0) return false;
+      window.setTimeout(() => selectExclusiveMomenceTag(labels, attempts - 1), 80);
+      return false;
+    }
+
+    if (tagsBtn.getAttribute("aria-expanded") !== "true") {
+      tagsBtn.click();
+    } else {
+      const selected = selectedMomenceTags(tagsBtn);
+      if (selected.length === 1 && needles.includes(selected[0])) {
+        tagsBtn.click();
+        return true;
+      }
+      const options = [...document.querySelectorAll("[role='option']")];
+      const extra = options.find((el) => optionIsSelected(el) && !needles.includes(normTag(el.textContent)));
+      if (extra) {
+        extra.click();
+      } else {
+        const option = options.find((el) => needles.includes(normTag(el.textContent)));
+        if (option && !optionIsSelected(option)) option.click();
+      }
+    }
+
+    if (attempts <= 0) return false;
+    window.setTimeout(() => selectExclusiveMomenceTag(labels, attempts - 1), 100);
+    return false;
+  };
+
+  const clearExclusiveMomenceTags = (attempts = 24) => {
+    const tagsBtn = findMomenceTagsButton();
+    if (!tagsBtn) {
+      if (attempts <= 0) return false;
+      window.setTimeout(() => clearExclusiveMomenceTags(attempts - 1), 80);
+      return false;
+    }
+    if (tagsBtn.getAttribute("aria-expanded") !== "true") {
+      tagsBtn.click();
+    } else {
+      const selected = [...document.querySelectorAll("[role='option']")].filter(optionIsSelected);
+      if (!selected.length) {
+        tagsBtn.click();
+        return true;
+      }
+      selected[0].click();
+    }
+    if (attempts <= 0) return false;
+    window.setTimeout(() => clearExclusiveMomenceTags(attempts - 1), 100);
+    return false;
   };
 
   /* ---- Momence schedule: add a Pod chip (pod is booked via appointments, not a class tag) ---- */
@@ -926,16 +1025,138 @@ document.addEventListener("DOMContentLoaded", () => {
     }
   };
 
+  const makeSessionFilterButton = (label, key) => {
+    const chip = document.createElement("button");
+    chip.type = "button";
+    chip.className = "grip-schedule-chip";
+    chip.setAttribute("data-grip-session-filter", key);
+    chip.setAttribute("aria-pressed", "false");
+    chip.textContent = label;
+    if (key === "pod") chip.setAttribute("data-grip-pod-chip", "");
+    return chip;
+  };
+
+  const setSessionFilterPressed = (row, key) => {
+    row.querySelectorAll("[data-grip-session-filter]").forEach((chip) => {
+      const active = chip.getAttribute("data-grip-session-filter") === key;
+      chip.setAttribute("aria-pressed", active ? "true" : "false");
+      chip.classList.toggle("is-grip-pod-active", active);
+    });
+  };
+
+  const readSessionFilterOptions = (row, attempts = 16) => {
+    const existing = [...document.querySelectorAll("[role='option']")]
+      .map((el) => el.textContent.replace(/\s+/g, " ").trim())
+      .filter(Boolean);
+    if (existing.length) return Promise.resolve(existing);
+
+    const tagsBtn = row.querySelector(".momence-select-button") || findMomenceTagsButton();
+    if (!tagsBtn) {
+      if (attempts <= 0) return Promise.resolve([]);
+      return new Promise((resolve) => {
+        window.setTimeout(() => resolve(readSessionFilterOptions(row, attempts - 1)), 80);
+      });
+    }
+    if (tagsBtn.getAttribute("aria-expanded") !== "true") tagsBtn.click();
+    return new Promise((resolve) => {
+      window.setTimeout(() => resolve(readSessionFilterOptions(row, attempts - 1)), 80);
+    });
+  };
+
+  const sessionFilterKey = (label) => {
+    const value = label.trim().toLowerCase();
+    if (value === "grip.pod" || value === "pod") return "pod";
+    if (value === "hiit") return "hiit";
+    return value.replace(/[^a-z0-9]+/g, "-");
+  };
+
+  const sessionFilterLabel = (label) => {
+    const value = label.trim().toLowerCase();
+    if (value === "grip.pod" || value === "pod") return "Pod";
+    if (value === "hiit") return "HIIT";
+    if (value === "reformat") return "ReforMAT";
+    return label.trim();
+  };
+
+  const addSessionFilterButtons = () => {
+    document.querySelectorAll(".momence-host_dashboard-tags_row").forEach((row) => {
+      if (row.querySelector("[data-grip-session-filters]")) return;
+      if (row.dataset.gripSessionFiltersLoading === "1") return;
+      row.dataset.gripSessionFiltersLoading = "1";
+
+      readSessionFilterOptions(row).then((rawOptions) => {
+        if (row.querySelector("[data-grip-session-filters]")) return;
+        const labels = [...new Set(rawOptions
+          .filter((label) => !HIDDEN_SCHEDULE_TAGS.includes(label.trim().toLowerCase()))
+          .map(sessionFilterLabel))];
+        if (!labels.includes("Pod")) labels.push("Pod");
+
+        labels.sort((a, b) => {
+          const ai = SESSION_FILTER_ORDER.indexOf(a === "HIIT" ? "Hiit" : a === "ReforMAT" ? "Reformat" : a);
+          const bi = SESSION_FILTER_ORDER.indexOf(b === "HIIT" ? "Hiit" : b === "ReforMAT" ? "Reformat" : b);
+          return (ai === -1 ? 99 : ai) - (bi === -1 ? 99 : bi);
+        });
+
+        const bar = document.createElement("div");
+        bar.setAttribute("data-grip-session-filters", "");
+        bar.className = "grip-session-filters";
+        bar.setAttribute("role", "group");
+        bar.setAttribute("aria-label", "Sessions");
+
+        const allChip = makeSessionFilterButton("All", "all");
+        allChip.addEventListener("click", (e) => {
+          e.preventDefault();
+          e.stopPropagation();
+          setPodChipState(row, false);
+          setSessionFilterPressed(row, "all");
+          clearExclusiveMomenceTags();
+        });
+        bar.appendChild(allChip);
+
+        labels.forEach((label) => {
+          const key = sessionFilterKey(label);
+          const chip = makeSessionFilterButton(label, key);
+          chip.addEventListener("click", (e) => {
+            e.preventDefault();
+            e.stopPropagation();
+            if (key === "pod") {
+              const homePodTab = document.querySelector("[data-schedule-filter='pod']");
+              if (homePodTab) {
+                homePodTab.click();
+                return;
+              }
+              const nextActive = !podChipActive;
+              setPodChipState(row, nextActive);
+              setSessionFilterPressed(row, nextActive ? "pod" : "all");
+              return;
+            }
+            setPodChipState(row, false);
+            setSessionFilterPressed(row, key);
+            const tagName = label === "HIIT" ? "Hiit" : label === "ReforMAT" ? "Reformat" : label;
+            selectExclusiveMomenceTag([tagName, tagName.toUpperCase()]);
+          });
+          bar.appendChild(chip);
+        });
+
+        row.appendChild(bar);
+        const current = selectedMomenceTags(findMomenceTagsButton() || { textContent: "Sessions" });
+        const activeLabel = current.length === 1
+          ? SESSION_FILTER_ORDER.find((name) => normTag(sessionFilterLabel(name)) === current[0] || normTag(name) === current[0])
+          : null;
+        setSessionFilterPressed(row, activeLabel ? sessionFilterKey(sessionFilterLabel(activeLabel)) : "all");
+        const tagsBtn = findMomenceTagsButton();
+        if (tagsBtn?.getAttribute("aria-expanded") === "true") tagsBtn.click();
+      }).finally(() => {
+        delete row.dataset.gripSessionFiltersLoading;
+      });
+    });
+  };
+
   const addPodScheduleChip = () => {
     document.querySelectorAll(".momence-host_dashboard-tags_row").forEach((row) => {
-      if (!row.querySelector("[data-grip-pod-chip]")) {
-        const template = row.querySelector("[role='switch']");
-        if (!template) return;
-        const chip = template.cloneNode(false);
-        chip.setAttribute("data-grip-pod-chip", "");
-        chip.setAttribute("aria-checked", "false");
-        chip.removeAttribute("id");
-        chip.textContent = "Pod";
+      if (!DESKTOP_SCHEDULE_MQ.matches && !row.querySelector("[data-grip-pod-chip]")) {
+        const chip = makeSessionFilterButton("Pod", "pod");
+        chip.classList.add("grip-schedule-chip--mobile-pod");
         chip.addEventListener("click", (e) => {
           e.preventDefault();
           e.stopPropagation();
@@ -965,7 +1186,7 @@ document.addEventListener("DOMContentLoaded", () => {
     if (!podChipActive) return;
     const target = e.target;
     if (!(target instanceof Element)) return;
-    if (target.closest("[data-grip-pod-chip], [data-grip-pod-panel]")) return;
+    if (target.closest("[data-grip-pod-chip], [data-grip-pod-panel], [data-grip-session-filters]")) return;
     if (!target.closest(".momence-host_schedule")) return;
     const row = document.querySelector(".momence-host_dashboard-tags_row");
     if (row) setPodChipState(row, false);
@@ -973,9 +1194,12 @@ document.addEventListener("DOMContentLoaded", () => {
 
   const syncScheduleChips = () => {
     hideScheduleTagChips();
+    renameTagsControl();
+    addSessionFilterButtons();
     addPodScheduleChip();
   };
   new MutationObserver(syncScheduleChips).observe(document.body, { childList: true, subtree: true });
+  DESKTOP_SCHEDULE_MQ.addEventListener("change", syncScheduleChips);
   syncScheduleChips();
 
   /* ---- Copyright year ---- */
