@@ -2099,10 +2099,72 @@ img { max-width: 100%; display: block; }
    PASSES PRICING TABLE
 ========================= */
 
-[data-grip-pod-chip].is-grip-pod-active {
-  background: var(--brown) !important;
-  border-color: var(--brown) !important;
-  color: var(--soft-white) !important;
+.momence-host_dashboard-tags_row {
+  display: flex !important;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.grip-session-filters {
+  display: none;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+}
+
+.grip-schedule-chip,
+#momence-plugin-host-schedule button.grip-schedule-chip,
+#schedulePreview button.grip-schedule-chip {
+  all: unset !important;
+  box-sizing: border-box !important;
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  font-family: Arial, sans-serif !important;
+  font-size: 12px !important;
+  font-weight: 500 !important;
+  letter-spacing: 0.48px !important;
+  line-height: 16px !important;
+  text-transform: none !important;
+  color: #000 !important;
+  background: #fff !important;
+  border: 0.8px solid rgb(208, 211, 207) !important;
+  border-radius: 100px !important;
+  padding: 8px 12px !important;
+  min-height: 34px !important;
+  cursor: pointer !important;
+  white-space: nowrap !important;
+}
+
+.grip-schedule-chip:hover,
+.grip-schedule-chip[aria-pressed="true"],
+.grip-schedule-chip.is-grip-pod-active,
+[data-grip-pod-chip].is-grip-pod-active,
+#momence-plugin-host-schedule button.grip-schedule-chip:hover,
+#momence-plugin-host-schedule button.grip-schedule-chip[aria-pressed="true"],
+#momence-plugin-host-schedule button.grip-schedule-chip.is-grip-pod-active,
+#schedulePreview button.grip-schedule-chip:hover,
+#schedulePreview button.grip-schedule-chip[aria-pressed="true"],
+#schedulePreview button.grip-schedule-chip.is-grip-pod-active {
+  background: #fff !important;
+  border-color: #47413f !important;
+  color: #47413f !important;
+}
+
+@media (min-width: 769px) {
+  .momence-host_dashboard-tags_row .momence-select,
+  .momence-host_dashboard-tags_row [role="switch"] {
+    display: none !important;
+  }
+
+  .grip-session-filters {
+    display: flex;
+  }
+
+  .grip-schedule-chip--mobile-pod {
+    display: none !important;
+  }
 }
 
 .grip-pod-chip-panel {
